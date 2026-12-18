@@ -1,0 +1,9 @@
+# CurseForge packager: builds ConsumeManager.zip with one folder "ConsumeManager"
+# from every tagged commit (v0.9 = release, v1.0-beta = beta, v1.0-alpha = alpha).
+package-as: ConsumeManager
+
+ignore:
+  - README.md
+  - .gitignore
+  - .pkgmeta
+  - .github
