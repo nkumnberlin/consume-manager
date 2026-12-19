@@ -6,8 +6,8 @@ A transparent on-screen list of your consumables for **World of Warcraft: Foreve
 
 | | Version | Where |
 |---|---|---|
-| **Current release** | none yet | |
-| **In development** | 0.8.0 | branch `main` |
+| **Current release** | 0.8.0 | [CurseForge](https://www.curseforge.com/projects/1885233) (waiting for approval), tag [`v0.8.0`](https://github.com/nkumnberlin/consume-manager/tree/v0.8.0) |
+| **In development** | next version | branch `main` |
 
 ## Features
 
@@ -30,7 +30,9 @@ The interface is in English and German and follows the game's language. Other cl
 
 ## Install
 
-There is no release yet. To try the development version, download this repository (Code › Download ZIP) and put its files into a folder named `ConsumeManager` in your Forever client's AddOns folder, so that this file exists:
+Version 0.8.0 is on [CurseForge](https://www.curseforge.com/projects/1885233), but can only be downloaded there once CurseForge has approved the project.
+
+To install by hand, download this repository (Code › Download ZIP) and put its files into a folder named `ConsumeManager` in your Forever client's AddOns folder, so that this file exists:
 
 ```
 World of Warcraft\_forever_\Interface\AddOns\ConsumeManager\ConsumeManager.toc
@@ -82,7 +84,7 @@ Open an [issue](https://github.com/nkumnberlin/consume-manager/issues). What hel
 
 ## Development and releases
 
-Work happens on `main`; nothing is released from there. A version is released only after it was tested in game: `main` is pushed to the `release` branch, the GitHub Action in `.github/workflows/tag-release.yml` creates the tag `v<version>` from `ConsumeManager.toc`, and CurseForge is meant to package it from there (see `.pkgmeta`: one `ConsumeManager` folder, without the repo docs).
+Work happens on `main`; nothing is released from there. A version is released only after it was tested in game: `main` is pushed to the `release` branch, the GitHub Action in `.github/workflows/tag-release.yml` creates the tag `v<version>` from `ConsumeManager.toc`, and CurseForge packages it from there (see `.pkgmeta`: one `ConsumeManager` folder, without the repo docs).
 
 ## License
 
