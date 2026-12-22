@@ -2,7 +2,7 @@
 ## Title: Potion Belt
 ## Notes: A transparent, freely configurable list of your consumables with the count left in your bags.
 ## Notes-deDE: Transparente, frei konfigurierbare Liste deiner Consumables mit der Anzahl in deinen Taschen.
-## Version: 0.10.0
+## Version: 0.11.0
 ## IconTexture: Interface\Icons\INV_Potion_54
 ## X-License: MIT
 ## X-Website: https://github.com/nkumnberlin/consume-manager

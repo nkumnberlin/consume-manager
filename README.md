@@ -6,7 +6,7 @@ A transparent on-screen list of your consumables for **World of Warcraft: Foreve
 
 | | Version | Where |
 |---|---|---|
-| **Current release** | 0.10.0 | [CurseForge](https://www.curseforge.com/projects/1885233) (waiting for approval), tag [`v0.10.0`](https://github.com/nkumnberlin/consume-manager/tree/v0.10.0) |
+| **Current release** | 0.11.0 | [CurseForge](https://www.curseforge.com/projects/1885233) (waiting for approval), tag [`v0.11.0`](https://github.com/nkumnberlin/consume-manager/tree/v0.11.0) |
 | **In development** | next version | branch `main` |
 
 ## Features
@@ -16,6 +16,7 @@ A transparent on-screen list of your consumables for **World of Warcraft: Foreve
 - **Cooldown sweep** on the icon, including the global cooldown: click again once it's gone. The game takes one click per use, addons can't queue one.
 - **Three profiles**: Solo, Party and Raid, each with its own items, saved per character. Pick one with the button above the list, or let Potion Belt switch when your group type changes (on by default).
 - **Hide button** above the list, works in combat too. The gear next to it opens the options.
+- **X button** next to the gear: hides everything, the minimap button too, after you confirm. `/pb show` brings it back. Works in combat; `/pb show` then waits for the end of the fight.
 - **Buff and time left** (optional): a green frame and the remaining time while the item's buff is active. The time turns yellow in the last minute and red in the last 10 seconds.
 - **Food**: shows the "Well Fed" buff. Potion Belt learns which buff belongs to a food the first time you eat it.
 - **Weapon effects** (oils, sharpening stones, poisons, Spellstone and Firestone, imbue scrolls, fishing lures): shows if it is on your weapon and the time left, also when you applied it earlier.
@@ -32,7 +33,7 @@ The interface is in English and German and follows the game's language. Other cl
 
 ## Install
 
-Version 0.10.0 is on [CurseForge](https://www.curseforge.com/projects/1885233), but can only be downloaded there once CurseForge has approved the project.
+Version 0.11.0 is on [CurseForge](https://www.curseforge.com/projects/1885233), but can only be downloaded there once CurseForge has approved the project.
 
 To install by hand, download this repository (Code › Download ZIP) and put its files into a folder named `ConsumeManager` (the addon's old name, still used for the folder) in your Forever client's AddOns folder, so that this file exists:
 
@@ -44,7 +45,7 @@ Then restart the game.
 
 ## Commands
 
-`/consumemanager` works the same as `/cm`.
+`/pb` and `/consumemanager` work the same as `/cm`.
 
 | Command | What it does |
 |---|---|
@@ -53,7 +54,7 @@ Then restart the game.
 | `/cm remove <name or number>` | Stop tracking it |
 | `/cm profile <solo\|party\|raid>` | Switch the profile |
 | `/cm auto [on\|off]` | Switch the profile with your group type |
-| `/cm hide`, `/cm show` | Hide or show the list |
+| `/cm hide`, `/cm show` | Hide or show the list; `show` also undoes the X button |
 | `/cm minimap` | Show or hide the minimap button |
 | `/cm list` | Show the list in chat |
 | `/cm lock`, `/cm unlock` | Lock or move the list |

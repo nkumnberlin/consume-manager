@@ -126,7 +126,7 @@ function B.collect()
 end
 
 ---------------------------------------------------------------------------
--- Duration from the spell tooltip ("for 1 hour", "für 30 Min.")
+-- Duration from the spell tooltip ("for 1 hour", "Lasts 2 min", "30 Sek. lang")
 ---------------------------------------------------------------------------
 local UNITS = {
   sec = 1, secs = 1, second = 1, seconds = 1, sek = 1, sekunde = 1, sekunden = 1,
@@ -134,13 +134,22 @@ local UNITS = {
   hour = 3600, hours = 3600, hr = 3600, hrs = 3600, std = 3600, stunde = 3600, stunden = 3600,
 }
 
+-- In this order: "While you are not moving for 3 sec, ... Lasts for 1.5 min" lasts 90 seconds.
+local N = "(%d+[.,]?%d*) (%a+)"
+local DURATIONS = {
+  "lasts for " .. N, "lasts up to " .. N, "lasts " .. N, "for the next " .. N, "for " .. N,
+  -- "hält bis zu", "hält", "für": lower() may change the bytes of an umlaut
+  "h[\128-\255]+lt bis zu " .. N, "h[\128-\255]+lt " .. N, N .. "%.? lang", "f[\128-\255]+r " .. N,
+}
+
 function B.parseDuration(text)
   if type(text) ~= "string" then return end
   text = text:gsub("\194\160", " "):lower() -- non-breaking spaces
-  local n, unit = text:match("for (%d+) (%a+)")
-  if not n then n, unit = text:match("für (%d+) (%a+)") end
-  local mult = unit and UNITS[unit]
-  if mult then return tonumber(n) * mult end
+  for _, pattern in ipairs(DURATIONS) do
+    local n, unit = text:match(pattern)
+    local mult = unit and UNITS[unit]
+    if mult then return tonumber((n:gsub(",", "."))) * mult end
+  end
 end
 
 local function durationOf(spellID)
@@ -153,6 +162,12 @@ end
 ---------------------------------------------------------------------------
 -- Real buffs (out of combat only)
 ---------------------------------------------------------------------------
+-- Hidden in a fight, but also out of combat during a boss encounter or a battleground. A lookup
+-- then finds nothing, which must not count as "buff gone".
+local function aurasHidden()
+  return InCombatLockdown() or (C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret())
+end
+
 local function auraFor(spellID)
   if not Auras then return end
   local a
@@ -177,7 +192,7 @@ end
 
 function B.scan()
   B.readWeapons()
-  if InCombatLockdown() or not Auras then return end
+  if aurasHidden() or not Auras then return end
   for spellID in pairs(tracked) do pcall(readOne, spellID) end
 end
 
@@ -226,7 +241,7 @@ local function eachHelpful(fn)
 end
 
 function B.startLearning(spellID)
-  if InCombatLockdown() or CM.db.buffLink[spellID] then return end
+  if aurasHidden() or CM.db.buffLink[spellID] then return end
   local before = {}
   pcall(eachHelpful, function(a) before[a.spellId] = a.expirationTime or 0 end)
   local okd, text = pcall(describe, spellID)
@@ -261,7 +276,7 @@ local function learnStep()
 end
 
 function B.learnStep()
-  if InCombatLockdown() then return end
+  if aurasHidden() then return end
   pcall(learnStep)
 end
 
@@ -326,6 +341,7 @@ ev:SetScript("OnEvent", function(self, event, unit, _, spellID)
       self:RegisterEvent("UNIT_AURA")
     end
     self:RegisterEvent("PLAYER_REGEN_ENABLED")
+    if C_Secrets then self:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED") end
     if getEnchants then
       self:RegisterEvent("WEAPON_ENCHANT_CHANGED")
       self:RegisterEvent("WEAPON_SLOT_CHANGED")
@@ -341,7 +357,7 @@ ev:SetScript("OnEvent", function(self, event, unit, _, spellID)
   elseif event == "UNIT_AURA" then
     -- the payload is secret in combat; out of combat a change means: read the buffs again
     if unit == "player" and not InCombatLockdown() then scanSoon() end
-  else -- PLAYER_REGEN_ENABLED: correct the guesses made in the fight
+  else -- fight over or buffs readable again: correct the guesses made meanwhile
     scanSoon()
   end
 end)

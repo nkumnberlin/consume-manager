@@ -83,7 +83,7 @@ function ns.UpdateMinimapButton()
   local db = CM.db
   if not db then return end
   if type(db.minimap) ~= "table" then db.minimap = {} end
-  if db.minimap.hide then
+  if db.minimap.hide or db.hidden then
     if mm then mm:Hide() end
     return
   end

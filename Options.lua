@@ -85,6 +85,7 @@ local function dialogLook(frame)
   title:SetPoint("TOP", header, "TOP", 0, -14)
   title:SetText("Potion Belt")
 end
+ns.dialogLook = dialogLook -- also for the hide box (Core.lua)
 
 local function insetLook(frame, alpha)
   if frame.SetBackdrop then

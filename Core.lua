@@ -24,6 +24,9 @@ if GetLocale() == "deDE" then
   L["Show list"] = "Liste zeigen"
   L["Hide list"] = "Liste verstecken"
   L["Options"] = "Optionen"
+  L["Hide completely"] = "Komplett verstecken"
+  L["Hey! Potion Belt hides completely until you type %s."] = "Hey! Potion Belt ist komplett versteckt, bis du %s eingibst."
+  L["The list comes back after the fight."] = "Die Liste kommt nach dem Kampf zurück."
   L["Automatic profile switch: on"] = "Automatischer Profilwechsel: an"
   L["Automatic profile switch: off"] = "Automatischer Profilwechsel: aus"
   L["/cm auto [on/off] - switch the profile with your group type"] = "/cm auto [on/off] - Profil passend zur Gruppenart wechseln"
@@ -67,6 +70,7 @@ local DEFAULTS = {
   profileButton = true, -- profile button above the list
   autoProfile = true,   -- switch to the solo/party/raid profile when the group type changes
   collapsed = false,    -- list hidden with the hide button (button bar stays)
+  hidden = false,       -- everything hidden with the X, minimap button too (until /pb show)
   showBuffs = true,     -- show whether the item's buff is active and the time left
   -- look (Look.lua)
   style = "list",       -- "list" or "icons" (icon bar)
@@ -375,6 +379,49 @@ local function createRow()
   return row
 end
 
+-- The X above the list opens this box. All three buttons run secure code, so it works in a fight too.
+local function createHideBox(ob)
+  local box = CreateFrame("Frame", nil, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  box:SetSize(340, 130)
+  box:SetPoint("CENTER", 0, 120)
+  box:SetFrameStrata("DIALOG")
+  box:EnableMouse(true)
+  box:Hide()
+  ns.dialogLook(box)
+  local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  text:SetPoint("TOP", 0, -36)
+  text:SetWidth(280)
+  text:SetText(L["Hey! Potion Belt hides completely until you type %s."]:format("|cffffd100/pb show|r"))
+
+  local function button(label, x, snippet)
+    local b = CreateFrame("Button", nil, box, "SecureHandlerClickTemplate, UIPanelButtonTemplate")
+    b:SetSize(120, 22)
+    b:SetPoint("BOTTOM", x, 20)
+    b:SetText(label)
+    -- not b:SetFrameRef: UIPanelButtonTemplate's OnLoad replaces the one that adds it
+    SecureHandlerSetFrameRef(b, "box", box)
+    SecureHandlerSetFrameRef(b, "list", display)
+    b:SetAttribute("_onclick", snippet)
+    return b
+  end
+  box.accept = button(ACCEPT, -65, [[ self:GetFrameRef("list"):Hide() self:GetFrameRef("box"):Hide() ]])
+  box.accept:HookScript("OnClick", function() CM:SetHidden(true) end)
+  box.cancel = button(CANCEL, 65, [[ self:GetFrameRef("box"):Hide() ]])
+
+  local xb = CreateFrame("Button", nil, display, "SecureHandlerClickTemplate, UIPanelCloseButtonNoScripts")
+  xb:SetSize(18, 18)
+  xb:SetPoint("LEFT", ob, "RIGHT", 4, 0)
+  xb:SetFrameRef("box", box)
+  xb:SetAttribute("_onclick", [[ self:GetFrameRef("box"):Show() ]])
+  xb:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L["Hide completely"])
+    GameTooltip:Show()
+  end)
+  xb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  display.closeBtn, display.hideBox = xb, box
+end
+
 local function createDisplay()
   display = CreateFrame("Frame", "ConsumeManagerDisplay", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   display:SetFrameStrata("MEDIUM")
@@ -503,6 +550,7 @@ local function createDisplay()
     GameTooltip:Show()
   end)
   ob:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  createHideBox(ob)
 
   CM:PlaceDisplay()
 end
@@ -516,6 +564,14 @@ end
 
 function CM:SetCollapsed(on)
   db.collapsed = on and true or false
+  self:UpdateDisplay()
+end
+
+-- Everything off the screen, minimap button too. In a fight the list follows afterwards
+-- (the box hides it right away with secure code).
+function CM:SetHidden(on)
+  db.hidden = on and true or false
+  if ns.UpdateMinimapButton then ns.UpdateMinimapButton() end
   self:UpdateDisplay()
 end
 
@@ -707,7 +763,7 @@ function CM:UpdateDisplay()
   display.edge:SetShown(unlocked)
   display.tab:SetShown(unlocked)
 
-  -- Button bar: [profile v] [-] [options]
+  -- Button bar: [profile v] [-] [options] [x]
   local pb, hb = display.profileBtn, display.hideBtn
   pb:SetShown(db.profileButton)
   paintProfileButton()
@@ -743,7 +799,7 @@ function CM:UpdateDisplay()
     display.empty:Hide()
     display:SetSize(math.max(w, 80), h)
   end
-  display:Show()
+  display:SetShown(not db.hidden)
   if ns.RefreshPreview then ns.RefreshPreview() end
 end
 
@@ -797,6 +853,7 @@ end)
 ---------------------------------------------------------------------------
 SLASH_CONSUMEMANAGER1 = "/cm"
 SLASH_CONSUMEMANAGER2 = "/consumemanager"
+SLASH_CONSUMEMANAGER3 = "/pb"
 SlashCmdList.CONSUMEMANAGER = function(msg)
   if not db then return end
   local cmd, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
@@ -831,7 +888,9 @@ SlashCmdList.CONSUMEMANAGER = function(msg)
   elseif cmd == "hide" then
     CM:SetCollapsed(true)
   elseif cmd == "show" then
-    CM:SetCollapsed(false)
+    db.collapsed = false
+    CM:SetHidden(false)
+    if InCombatLockdown() then CM:Print(L["The list comes back after the fight."]) end
   elseif cmd == "auto" then
     local arg = rest:lower()
     CM:SetAutoProfile(arg == "on" or (arg ~= "off" and not db.autoProfile))
