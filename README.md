@@ -1,22 +1,22 @@
-# Consume Manager
+# Potion Belt
 
 A transparent on-screen list of your consumables for **World of Warcraft: Forever**: icon, name and how many are left in your bags.
 
-> **Still in development.** Consume Manager is new and has barely been tested in game. Bugs, wrong counts, missing buffs and wishes are all welcome in the [issues](https://github.com/nkumnberlin/consume-manager/issues). See [Feedback](#feedback) for what helps most.
+> **Still in development.** Potion Belt is new and has barely been tested in game. Bugs, wrong counts, missing buffs and wishes are all welcome in the [issues](https://github.com/nkumnberlin/consume-manager/issues). See [Feedback](#feedback) for what helps most.
 
 | | Version | Where |
 |---|---|---|
-| **Current release** | 0.8.0 | [CurseForge](https://www.curseforge.com/projects/1885233) (waiting for approval), tag [`v0.8.0`](https://github.com/nkumnberlin/consume-manager/tree/v0.8.0) |
+| **Current release** | 0.9.0 | [CurseForge](https://www.curseforge.com/projects/1885233) (waiting for approval), tag [`v0.9.0`](https://github.com/nkumnberlin/consume-manager/tree/v0.9.0) |
 | **In development** | next version | branch `main` |
 
 ## Features
 
 - **Your own list**: type an item's name or ID, shift-click an item, or drag it into the options window. The count comes from your bags; items with the same name are added up.
 - **Click to use**: while the list is locked, left-click an item to use it, also in combat. Can be switched off; then the locked list lets clicks through.
-- **Three profiles**: Solo, Party and Raid, each with its own items. Pick one with the button above the list, or let Consume Manager switch when your group type changes (on by default).
-- **Hide button** above the list, works in combat too.
+- **Three profiles**: Solo, Party and Raid, each with its own items, saved per character. Pick one with the button above the list, or let Potion Belt switch when your group type changes (on by default).
+- **Hide button** above the list, works in combat too. The gear next to it opens the options.
 - **Buff and time left** (optional): a green frame and the remaining time while the item's buff is active. The time turns yellow in the last minute and red in the last 10 seconds.
-- **Food**: shows the "Well Fed" buff. Consume Manager learns which buff belongs to a food the first time you eat it.
+- **Food**: shows the "Well Fed" buff. Potion Belt learns which buff belongs to a food the first time you eat it.
 - **Flasks in their own group** (optional): flasks on top, then a gold bar, then elixirs, potions and everything else, with group titles if you like. If an item lands in the wrong group, click the flask icon next to it in the options; Shift-click goes back to automatic.
 - **Two styles**: a list, or a bar of icons with the count on each icon. Icons per line can be set.
 - **Display options with a live preview**: scale, background, icon size, font size, spacing, item names, items with 0.
@@ -30,9 +30,9 @@ The interface is in English and German and follows the game's language. Other cl
 
 ## Install
 
-Version 0.8.0 is on [CurseForge](https://www.curseforge.com/projects/1885233), but can only be downloaded there once CurseForge has approved the project.
+Version 0.9.0 is on [CurseForge](https://www.curseforge.com/projects/1885233), but can only be downloaded there once CurseForge has approved the project.
 
-To install by hand, download this repository (Code › Download ZIP) and put its files into a folder named `ConsumeManager` in your Forever client's AddOns folder, so that this file exists:
+To install by hand, download this repository (Code › Download ZIP) and put its files into a folder named `ConsumeManager` (the addon's old name, still used for the folder) in your Forever client's AddOns folder, so that this file exists:
 
 ```
 World of Warcraft\_forever_\Interface\AddOns\ConsumeManager\ConsumeManager.toc
@@ -62,22 +62,22 @@ Then restart the game.
 
 - **Using items**: each row is one of the game's secure buttons. The game doesn't let addons change those in combat, so a new layout or profile is applied after the fight. Counts and times keep updating.
 - **Buffs out of combat** are read from the game, with the exact time left.
-- **Buffs in combat**: Forever doesn't let addons read auras there. Consume Manager starts a timer from your own cast, with the duration it learned earlier or the one in the spell's tooltip, and corrects it after the fight.
-- **Food**: "Well Fed" is a different spell from the food itself. When you eat, Consume Manager watches for 45 seconds for a new buff that has a known "Well Fed" name or the duration from the food's tooltip, and remembers it for that food.
+- **Buffs in combat**: Forever doesn't let addons read auras there. Potion Belt starts a timer from your own cast, with the duration it learned earlier or the one in the spell's tooltip, and corrects it after the fight.
+- **Food**: "Well Fed" is a different spell from the food itself. When you eat, Potion Belt watches for 45 seconds for a new buff that has a known "Well Fed" name or the duration from the food's tooltip, and remembers it for that food.
 - **Flasks** are recognized by the game's item category or by the word "Flask" in the name (also in German and Russian).
 
 ## Limits
 
 - In combat the buff time is an estimate. If a buff is removed early, the list shows that only after the fight.
 - Weapon oils and sharpening stones are counted, but their effect on the weapon isn't shown.
-- A food shows its buff only after you have eaten it once with Consume Manager running.
+- A food shows its buff only after you have eaten it once with Potion Belt running.
 - Only your bags are counted, not the bank.
 
 ## Feedback
 
 Open an [issue](https://github.com/nkumnberlin/consume-manager/issues). What helps most:
 
-- your **game language** and the **Consume Manager version** (in the game's AddOns list),
+- your **game language** and the **Potion Belt version** (in the game's AddOns list),
 - **which item**, and what you did and expected,
 - whether it happened **in combat** or not,
 - a **screenshot**, and any **BugSack** error.

@@ -1,4 +1,4 @@
--- Consume Manager: is the item's buff active, and for how long?
+-- Potion Belt: is the item's buff active, and for how long?
 -- Forever blocks aura reading for addons in combat (see DotWatch AGENTS.md), so:
 --  * out of combat: read the real buff (exact time left), learn its duration
 --  * in combat: start our own timer from the player's own cast (UNIT_SPELLCAST_SUCCEEDED,

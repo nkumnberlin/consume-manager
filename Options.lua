@@ -1,4 +1,4 @@
--- Consume Manager options window, two columns:
+-- Potion Belt options window, two columns:
 --  left:  profile tabs, add items, item list (order, flask flag, remove), general settings
 --  right: live preview (same renderer as the list, Look.lua) and all display options
 -- Classic dialog look (marble + gold border), Escape handled by the window itself
@@ -49,9 +49,9 @@ if GetLocale() == "deDE" then
   L["Flask: no (set by you)"] = "Fläschchen: nein (von dir gesetzt)"
   L["Click: switch. Shift-click: back to automatic."] = "Klick: umschalten. Shift-Klick: wieder automatisch."
   L["General"] = "Allgemein"
-  L["Shows your consumables with the count left in your bags. All settings are in Consume Manager's own window (also: /cm)."] =
-    "Zeigt deine Consumables mit der Anzahl in deinen Taschen. Alle Einstellungen sind im eigenen Fenster von Consume Manager (auch: /cm)."
-  L["Open Consume Manager"] = "Consume Manager öffnen"
+  L["Shows your consumables with the count left in your bags. All settings are in Potion Belt's own window (also: /cm)."] =
+    "Zeigt deine Consumables mit der Anzahl in deinen Taschen. Alle Einstellungen sind im eigenen Fenster von Potion Belt (auch: /cm)."
+  L["Open Potion Belt"] = "Potion Belt öffnen"
 end
 
 local TEMPLATE = BackdropTemplateMixin and "BackdropTemplate" or nil
@@ -83,7 +83,7 @@ local function dialogLook(frame)
   header:SetPoint("TOP", 0, 12)
   local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("TOP", header, "TOP", 0, -14)
-  title:SetText("Consume Manager")
+  title:SetText("Potion Belt")
 end
 
 local function insetLook(frame, alpha)
@@ -347,8 +347,8 @@ local function buildLeftColumn()
   end
   tabs.refresh = function()
     for _, b in ipairs(tabs.buttons) do
-      b:SetText(("%s (%d)"):format(CM.PROFILE_NAMES[b.key], #CM.db.profiles[b.key]))
-      if b.key == CM.db.profile then b:LockHighlight() else b:UnlockHighlight() end
+      b:SetText(("%s (%d)"):format(CM.PROFILE_NAMES[b.key], #CM.char.profiles[b.key]))
+      if b.key == CM.char.profile then b:LockHighlight() else b:UnlockHighlight() end
     end
   end
   c[#c + 1] = tabs
@@ -559,16 +559,16 @@ end
 ---------------------------------------------------------------------------
 function ns.InitOptions()
   local p = CreateFrame("Frame")
-  p.name = "Consume Manager"
+  p.name = "Potion Belt"
   local logo = p:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   logo:SetPoint("TOPLEFT", 16, -16)
-  logo:SetText("Consume Manager")
+  logo:SetText("Potion Belt")
   local text = p:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   text:SetPoint("TOPLEFT", logo, "BOTTOMLEFT", 0, -16)
   text:SetWidth(520)
   text:SetJustifyH("LEFT")
-  text:SetText(L["Shows your consumables with the count left in your bags. All settings are in Consume Manager's own window (also: /cm)."])
-  local open = makeButton(p, L["Open Consume Manager"], 200, function()
+  text:SetText(L["Shows your consumables with the count left in your bags. All settings are in Potion Belt's own window (also: /cm)."])
+  local open = makeButton(p, L["Open Potion Belt"], 200, function()
     if not f then buildWindow() end
     f:Show()
     f:Raise()
@@ -576,7 +576,7 @@ function ns.InitOptions()
   open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -16)
   if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
     pcall(function()
-      local cat = Settings.RegisterCanvasLayoutCategory(p, "Consume Manager")
+      local cat = Settings.RegisterCanvasLayoutCategory(p, "Potion Belt")
       Settings.RegisterAddOnCategory(cat)
     end)
   elseif InterfaceOptions_AddCategory then

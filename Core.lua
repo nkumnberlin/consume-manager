@@ -1,4 +1,4 @@
--- Consume Manager: a transparent on-screen list of consumables (icon, name, count in bags).
+-- Potion Belt: a transparent on-screen list of consumables (icon, name, count in bags).
 -- The player types item names (or shift-clicks / drops items); counts come from the bags.
 -- Rules (shared with DotWatch): never write Blizzard globals or tables, own Escape handling,
 -- classic Blizzard look, risky calls in pcall.
@@ -23,6 +23,7 @@ if GetLocale() == "deDE" then
   L["Switch profile"] = "Profil wechseln"
   L["Show list"] = "Liste zeigen"
   L["Hide list"] = "Liste verstecken"
+  L["Options"] = "Optionen"
   L["Automatic profile switch: on"] = "Automatischer Profilwechsel: an"
   L["Automatic profile switch: off"] = "Automatischer Profilwechsel: aus"
   L["/cm auto [on/off] - switch the profile with your group type"] = "/cm auto [on/off] - Profil passend zur Gruppenart wechseln"
@@ -61,7 +62,6 @@ local DEFAULTS = {
   clickUse = true,  -- locked list: left-click a row uses the item (secure button)
   lowWarn = 3,      -- count at or below this turns yellow (0 = off)
   iconSize = 20,
-  profile = "solo",     -- active profile
   profileButton = true, -- profile button above the list
   autoProfile = true,   -- switch to the solo/party/raid profile when the group type changes
   collapsed = false,    -- list hidden with the hide button (button bar stays)
@@ -80,9 +80,10 @@ local DEFAULTS = {
 CM.PROFILES = { "solo", "party", "raid" }
 CM.PROFILE_NAMES = { solo = L["Solo"], party = L["Party"], raid = L["Raid"] }
 
-local db
+local db   -- settings shared by all characters (ConsumeManagerDB)
+local char -- this character's profiles: { profile = active key, profiles = { [key] = item list } }
 -- The active profile's item list (never stored a second time in the SavedVariables).
-local function list() return db.profiles[db.profile] end
+local function list() return char.profiles[char.profile] end
 function CM:List() return list() end
 
 local function initDB()
@@ -91,30 +92,32 @@ local function initDB()
   for k, v in pairs(DEFAULTS) do
     if db[k] == nil then db[k] = v end
   end
-  if type(db.profiles) ~= "table" then db.profiles = {} end
-  -- 0.1/0.2 had one list (db.items): every profile starts with a copy of it
-  local old = type(db.items) == "table" and db.items or nil
+  if type(ConsumeManagerCharDB) ~= "table" then ConsumeManagerCharDB = {} end
+  char = ConsumeManagerCharDB
+  if type(char.profiles) ~= "table" then char.profiles = {} end
+  -- Up to 0.8.0 all characters shared db.profiles (0.1/0.2: one list, db.items). Each character
+  -- starts with its own copy; the old lists stay for characters that haven't logged in yet.
+  local shared = type(db.profiles) == "table" and db.profiles or {}
   for _, key in ipairs(CM.PROFILES) do
-    if type(db.profiles[key]) ~= "table" then
+    if type(char.profiles[key]) ~= "table" then
       local t = {}
-      if old then
-        for _, e in ipairs(old) do t[#t + 1] = { name = e.name, id = e.id, icon = e.icon } end
-      end
-      db.profiles[key] = t
+      for _, e in ipairs(shared[key] or db.items or {}) do t[#t + 1] = CopyTable(e) end
+      char.profiles[key] = t
     end
   end
-  db.items = nil
-  if not CM.PROFILE_NAMES[db.profile] then db.profile = "solo" end
+  if not CM.PROFILE_NAMES[char.profile] then
+    char.profile = CM.PROFILE_NAMES[db.profile] and db.profile or "solo"
+  end
   if type(db.pos) ~= "table" then db.pos = { "CENTER", "CENTER", 300, 0 } end
   if type(db.buffDur) ~= "table" then db.buffDur = {} end -- [spellID] = buff duration seen on a real aura
   if type(db.minimap) ~= "table" then db.minimap = {} end -- { angle = degrees, hide = bool }
   if type(db.buffLink) ~= "table" then db.buffLink = {} end -- [food use spellID] = learned buff spellID
-  CM.db = db
+  CM.db, CM.char = db, char
 end
 
 function CM:Print(msg)
   -- Chat prints only come from player commands (never in a fight by themselves).
-  DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99Consume Manager|r: " .. tostring(msg))
+  DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99Potion Belt|r: " .. tostring(msg))
 end
 
 ---------------------------------------------------------------------------
@@ -476,6 +479,23 @@ local function createDisplay()
   hb:SetScript("OnLeave", function() GameTooltip:Hide() end)
   display.hideBtn = hb
 
+  -- Options button: plain button, sits next to the hide button and moves with it
+  local ob = CreateFrame("Button", nil, display)
+  ob:SetSize(16, 16)
+  ob:SetPoint("LEFT", hb, "RIGHT", 4, 0)
+  local gear = ob:CreateTexture(nil, "ARTWORK")
+  gear:SetAllPoints()
+  gear:SetTexture("Interface\\Icons\\INV_Misc_Gear_01")
+  gear:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  ob:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  ob:SetScript("OnClick", function() ns.ToggleOptions() end)
+  ob:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L["Options"])
+    GameTooltip:Show()
+  end)
+  ob:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
   CM:PlaceDisplay()
 end
 
@@ -551,8 +571,8 @@ function CM:ToggleProfileMenu(owner)
   if not menu then buildMenu() end
   if menu:IsShown() then menu:Hide() return end
   for _, b in ipairs(menu.buttons) do
-    b.check:SetShown(b.key == db.profile)
-    b.count:SetText(#db.profiles[b.key])
+    b.check:SetShown(b.key == char.profile)
+    b.count:SetText(#char.profiles[b.key])
   end
   menu.owner, menu.away = owner, 0
   menu:ClearAllPoints()
@@ -562,7 +582,7 @@ end
 
 function CM:SetProfile(key)
   if not db or not self.PROFILE_NAMES[key] then return false end
-  db.profile = key
+  char.profile = key
   self:Refresh()
   return true
 end
@@ -584,7 +604,7 @@ function CM:CheckGroup(force)
   if not ok then return end
   if force or g ~= lastGroup then
     lastGroup = g
-    if db.profile ~= g then self:SetProfile(g) end
+    if char.profile ~= g then self:SetProfile(g) end
   end
 end
 
@@ -597,8 +617,8 @@ end
 -- Name on the profile button; orange while the switch waits for the end of a fight.
 local function paintProfileButton()
   local pb = display.profileBtn
-  pb.text:SetText(CM.PROFILE_NAMES[db.profile])
-  if shownProfile and shownProfile ~= db.profile then
+  pb.text:SetText(CM.PROFILE_NAMES[char.profile])
+  if shownProfile and shownProfile ~= char.profile then
     pb.text:SetTextColor(1, 0.5, 0.1)
   else
     pb.text:SetTextColor(1, 0.82, 0)
@@ -651,7 +671,7 @@ function CM:UpdateDisplay()
     return
   end
   layoutPending = false
-  shownProfile = db.profile
+  shownProfile = char.profile
   local unlocked = not db.locked
   local clickable = db.locked and db.clickUse
   display:SetScale(db.scale)
@@ -660,7 +680,7 @@ function CM:UpdateDisplay()
   display.edge:SetShown(unlocked)
   display.tab:SetShown(unlocked)
 
-  -- Button bar: [profile v] [-]
+  -- Button bar: [profile v] [-] [options]
   local pb, hb = display.profileBtn, display.hideBtn
   pb:SetShown(db.profileButton)
   paintProfileButton()
@@ -763,9 +783,9 @@ SlashCmdList.CONSUMEMANAGER = function(msg)
       if not key then CM:Print(L["Unknown profile: %s (solo, party, raid)"]:format(rest)) return end
       CM:SetProfile(key)
     end
-    CM:Print(L["Profile: %s"]:format(CM.PROFILE_NAMES[db.profile]))
+    CM:Print(L["Profile: %s"]:format(CM.PROFILE_NAMES[char.profile]))
   elseif cmd == "list" then
-    CM:Print(L["Profile: %s"]:format(CM.PROFILE_NAMES[db.profile]))
+    CM:Print(L["Profile: %s"]:format(CM.PROFILE_NAMES[char.profile]))
     if #list() == 0 then CM:Print(L["The list is empty."]) return end
     CM:Print(L["Tracked consumables:"])
     for i, e in ipairs(list()) do

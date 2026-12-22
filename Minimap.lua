@@ -1,4 +1,4 @@
--- Consume Manager minimap button (same look as DotWatch's): a potion icon in the classic
+-- Potion Belt minimap button (same look as DotWatch's): a potion icon in the classic
 -- round tracking border, dragged around the minimap. Left-click: options, right-click: lock/unlock.
 
 local ADDON_NAME, ns = ...
@@ -69,7 +69,7 @@ local function create()
   mm:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
   mm:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:SetText("Consume Manager", 1, 0.82, 0)
+    GameTooltip:SetText("Potion Belt", 1, 0.82, 0)
     GameTooltip:AddLine(L["Left-click: options"], 1, 1, 1)
     GameTooltip:AddLine(L["Right-click: lock / unlock the list"], 1, 1, 1)
     GameTooltip:AddLine(L["Drag: move this button"], 0.6, 0.6, 0.6)

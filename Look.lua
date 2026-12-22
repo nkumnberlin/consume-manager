@@ -1,4 +1,4 @@
--- Consume Manager look: one renderer for the on-screen list and the options preview.
+-- Potion Belt look: one renderer for the on-screen list and the options preview.
 -- Styles: "list" (icon, name, buff time, count) and "icons" (icon bar, count on the icon,
 -- buff time below). Optional groups: flasks on top, a gold bar, then elixirs, potions & more.
 

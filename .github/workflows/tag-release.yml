@@ -30,6 +30,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$tag" -m "Consume Manager $version"
+          git tag -a "$tag" -m "Potion Belt $version"
           git push origin "$tag"
           echo "Created $tag"

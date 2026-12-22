@@ -1,12 +1,13 @@
 ## Interface: 16001
-## Title: Consume Manager
+## Title: Potion Belt
 ## Notes: A transparent, freely configurable list of your consumables with the count left in your bags.
 ## Notes-deDE: Transparente, frei konfigurierbare Liste deiner Consumables mit der Anzahl in deinen Taschen.
-## Version: 0.8.0
+## Version: 0.9.0
 ## IconTexture: Interface\Icons\INV_Potion_54
 ## X-License: MIT
 ## X-Website: https://github.com/nkumnberlin/consume-manager
 ## SavedVariables: ConsumeManagerDB
+## SavedVariablesPerCharacter: ConsumeManagerCharDB
 
 Core.lua
 Look.lua
