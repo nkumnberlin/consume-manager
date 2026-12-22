@@ -73,14 +73,20 @@ end
 function Look.decorate(row)
   row.icon = row:CreateTexture(nil, "ARTWORK")
   row.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-  row.glow = row:CreateTexture(nil, "OVERLAY")
+  row.cd = CreateFrame("Cooldown", nil, row, "CooldownFrameTemplate") -- GCD / item cooldown sweep
+  row.cd:SetAllPoints(row.icon)
+  row.cd:SetHideCountdownNumbers(true) -- too big for these icons
+  local top = CreateFrame("Frame", nil, row) -- keeps glow and texts above the sweep
+  top:SetAllPoints()
+  top:SetFrameLevel(row.cd:GetFrameLevel() + 1)
+  row.glow = top:CreateTexture(nil, "OVERLAY")
   row.glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
   row.glow:SetBlendMode("ADD")
   row.glow:SetVertexColor(0.3, 1, 0.3)
   row.glow:SetAlpha(0)
-  row.count = row:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
-  row.time = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  row.count = top:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+  row.time = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  row.name = top:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   row.name:SetJustifyH("LEFT")
   row.name:SetWordWrap(false)
   row.fonts = {
@@ -165,6 +171,13 @@ function Look.paintBuff(row, a)
   else
     row.time:SetTextColor(0.3, 1, 0.3)
   end
+end
+
+-- Cooldown as in Blizzard's bags: sweep, or a dark icon while the cooldown waits to start (enable = 0).
+function Look.paintCooldown(row, start, duration, enable)
+  CooldownFrame_Set(row.cd, start, duration, enable)
+  local v = (duration or 0) > 0 and enable == 0 and 0.4 or 1
+  row.icon:SetVertexColor(v, v, v)
 end
 
 function Look.paint(row, entry, count, buff)

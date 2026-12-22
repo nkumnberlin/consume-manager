@@ -9,6 +9,7 @@
 -- happens out of combat, so auras are readable: on the first meal we watch for a new long buff
 -- (name "Well Fed"/"Satt"/... or the duration from the food's tooltip) and store the link
 -- food spell -> buff spell (db.buffLink). From then on the food shows that buff.
+-- Oils, sharpening stones, poisons ...: not an aura but an enchant on the weapon (ENCHANTS below).
 
 local ADDON_NAME, ns = ...
 local CM, L = ns.CM, ns.L
@@ -23,10 +24,31 @@ ns.Buffs = B
 local getItemSpell = (C_Item and C_Item.GetItemSpell) or GetItemSpell
 local Auras = C_UnitAuras
 
-local active = {}    -- [spellID] = { expires = GetTime() time (0 = no end), duration = sec }
+local active = {}    -- [spellID or "e" .. enchantID] = { expires = GetTime() time (0 = no end), duration = sec }
 local tracked = {}   -- [buff spellID] = spell name for a by-name lookup (true = by ID only)
 local castInfo = {}  -- [item use spellID] = { food = bool }: own casts we react to
-local spellsOf = setmetatable({}, { __mode = "k" }) -- [entry] = { buff spellID, ... }
+local spellsOf = setmetatable({}, { __mode = "k" }) -- [entry] = { key in active, ... }
+
+-- [item use spellID] = weapon enchant ID: oils, stones, poisons, Spellstone/Firestone, imbue scrolls,
+-- fishing lures. All item spells with effect 54 or 360 in the client table SpellEffect (wago.tools,
+-- build 1.60.1.71542); items new in a later build need a line here.
+local ENCHANTS = {
+  [758] = 1803, [2823] = 7, [2824] = 8, [2826] = 10, [2827] = 11, [2828] = 40, [2829] = 13,
+  [2830] = 14, [3112] = 19, [3113] = 20, [3114] = 21, [3408] = 22, [3594] = 25, [3595] = 26,
+  [5761] = 35, [6650] = 42, [8087] = 263, [8088] = 264, [8089] = 266, [8090] = 265, [8532] = 264,
+  [8679] = 323, [8686] = 324, [8688] = 325, [8693] = 23, [9092] = 265, [9900] = 483, [9903] = 484,
+  [11202] = 603, [11338] = 623, [11339] = 624, [11340] = 625, [11355] = 626, [11356] = 627,
+  [11399] = 643, [13219] = 703, [13225] = 704, [13226] = 705, [13227] = 706, [16138] = 1643,
+  [16622] = 1703, [17945] = 1823, [17947] = 1824, [17949] = 1825, [22756] = 2506, [25117] = 2623,
+  [25118] = 2624, [25119] = 2626, [25120] = 2625, [25121] = 2627, [25122] = 2628, [25123] = 2629,
+  [25351] = 2630, [28891] = 2684, [28898] = 2685, [430392] = 7098, [439462] = 7254,
+  [439464] = 7255, [439465] = 7256, [458821] = 7542, [463868] = 7602, [471401] = 7644,
+  [1214171] = 7651, [1237152] = 8059, [1237156] = 8060, [1237159] = 8061, [1265220] = 263,
+  [1295720] = 8700, [1296225] = 8698, [1302217] = 8708, [1302219] = 8706, [1302227] = 8707,
+  [1302283] = 8709, [1302284] = 8710, [1302304] = 8713, [1302305] = 8714, [1302306] = 8711,
+  [1302307] = 8712, [1302308] = 8715, [1302310] = 8718, [1302311] = 8716, [1302312] = 8717,
+  [1331725] = 8773,
+}
 
 local getInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 
@@ -34,6 +56,11 @@ local function itemSpell(id)
   if not id then return end
   local ok, name, spellID = pcall(getItemSpell, id)
   if ok and spellID then return spellID, name end
+end
+
+-- The weapon enchant an item applies, or nil.
+function B.enchantOf(itemID)
+  return ENCHANTS[itemSpell(itemID) or 0]
 end
 
 local function describe(spellID)
@@ -82,6 +109,10 @@ function B.collect()
     local function addItem(id)
       local s, name = itemSpell(id)
       if not s then return end
+      if ENCHANTS[s] then
+        list[#list + 1] = "e" .. ENCHANTS[s]
+        return
+      end
       local food = B.isFood(id, s)
       castInfo[s] = { food = food }
       if not food then addBuff(s, name) end -- food's own aura is just "eating"
@@ -145,8 +176,37 @@ local function readOne(spellID)
 end
 
 function B.scan()
+  B.readWeapons()
   if InCombatLockdown() or not Auras then return end
   for spellID in pairs(tracked) do pcall(readOne, spellID) end
+end
+
+---------------------------------------------------------------------------
+-- Weapon enchants: read from the weapons, so one applied earlier shows too. Not marked secret,
+-- so also in combat.
+---------------------------------------------------------------------------
+local getEnchants = C_Item and C_Item.GetWeaponEnchantInfo
+
+function B.readWeapons()
+  if not getEnchants then return end
+  local now, found = GetTime(), {}
+  local ok = pcall(function()
+    for _, slot in pairs(Enum.WeaponSlot) do
+      for _, e in ipairs(getEnchants(slot) or {}) do
+        if e.hasEnchant and e.enchantType ~= Enum.ItemEnchantType.Permanent then
+          local key, left = "e" .. e.enchantID, e.timeLeft or 0 -- milliseconds
+          local expires = left > 0 and now + left / 1000 or 0
+          -- same enchant on both weapons: what ends first
+          if not found[key] or expires < found[key].expires then found[key] = { expires = expires } end
+        end
+      end
+    end
+  end)
+  if not ok then return end -- hidden after all: the timers keep running
+  for key in pairs(active) do
+    if type(key) == "string" then active[key] = nil end
+  end
+  for key, a in pairs(found) do active[key] = a end
 end
 
 ---------------------------------------------------------------------------
@@ -266,9 +326,18 @@ ev:SetScript("OnEvent", function(self, event, unit, _, spellID)
       self:RegisterEvent("UNIT_AURA")
     end
     self:RegisterEvent("PLAYER_REGEN_ENABLED")
+    if getEnchants then
+      self:RegisterEvent("WEAPON_ENCHANT_CHANGED")
+      self:RegisterEvent("WEAPON_SLOT_CHANGED")
+    end
     scanSoon()
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
     if unit == "player" and CM.db then pcall(B.onCast, spellID) end
+  elseif event == "WEAPON_ENCHANT_CHANGED" or event == "WEAPON_SLOT_CHANGED" then
+    if CM.db then
+      B.readWeapons()
+      CM:PaintBuffs()
+    end
   elseif event == "UNIT_AURA" then
     -- the payload is secret in combat; out of combat a change means: read the buffs again
     if unit == "player" and not InCombatLockdown() then scanSoon() end

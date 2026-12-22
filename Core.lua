@@ -31,6 +31,8 @@ if GetLocale() == "deDE" then
   L["/cm minimap - show or hide the minimap button"] = "/cm minimap - Minimap-Knopf zeigen oder verstecken"
   L["/cm profile <solo/party/raid> - switch the list"] = "/cm profil <solo/gruppe/raid> - Liste wechseln"
   L["Left-click: use"] = "Linksklick: benutzen"
+  L["Left-click: apply to main hand"] = "Linksklick: auf die Waffenhand"
+  L["Right-click: apply to off hand"] = "Rechtsklick: auf die Schildhand"
   L["Lock"] = "Sperren"
   L["No consumables yet. Type /cm to add some."] = "Noch keine Consumables. Mit /cm hinzufügen."
   L["Added: %s"] = "Hinzugefügt: %s"
@@ -129,6 +131,7 @@ local getNumSlots = (Container and Container.GetContainerNumSlots) or GetContain
 local getItemInfo = (ItemAPI and ItemAPI.GetItemInfo) or GetItemInfo
 local getItemIcon = (ItemAPI and ItemAPI.GetItemIconByID) or GetItemIcon
 local getInfoInstant = (ItemAPI and ItemAPI.GetItemInfoInstant) or GetItemInfoInstant
+local getItemCooldown = (Container and Container.GetItemCooldown) or GetItemCooldown
 local LAST_BAG = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
 
 local function slotInfo(bag, slot)
@@ -348,7 +351,12 @@ local function showRowTip(row)
   if not e then return end
   GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
   if e.id then GameTooltip:SetItemByID(e.id) else GameTooltip:SetText(e.name or "?") end
-  GameTooltip:AddLine(L["Left-click: use"], 0.2, 1, 0.2)
+  if ns.Buffs and ns.Buffs.enchantOf(e.id) then
+    GameTooltip:AddLine(L["Left-click: apply to main hand"], 0.2, 1, 0.2)
+    GameTooltip:AddLine(L["Right-click: apply to off hand"], 0.2, 1, 0.2)
+  else
+    GameTooltip:AddLine(L["Left-click: use"], 0.2, 1, 0.2)
+  end
   GameTooltip:Show()
 end
 
@@ -643,6 +651,19 @@ function CM:PaintBuffs()
   end
 end
 
+-- The game takes one click per use and addons can't queue it, so a click during the global cooldown
+-- is lost: show when an item is ready again (the item cooldown includes the GCD; fine in a fight).
+local function paintCooldown(row)
+  local id = row.entry.id
+  if id then ns.Look.paintCooldown(row, getItemCooldown(id)) else ns.Look.paintCooldown(row) end
+end
+
+function CM:PaintCooldowns()
+  for _, row in ipairs(rows) do
+    if row.entry then pcall(paintCooldown, row) end
+  end
+end
+
 -- Secure action of a row (out of combat only). By name, so every quality rank is found.
 local function setRowAction(row, on)
   local entry = row.entry
@@ -654,6 +675,12 @@ local function setRowAction(row, on)
     row:SetAttribute("type1", nil)
     row:SetAttribute("item1", nil)
   end
+  -- Oils, poisons ...: the game's button code then clicks the weapon for us ("target-slot").
+  local weapon = on and item and ns.Buffs and ns.Buffs.enchantOf(entry.id)
+  row:SetAttribute("target-slot1", weapon and INVSLOT_MAINHAND or nil)
+  row:SetAttribute("type2", weapon and "item" or nil)
+  row:SetAttribute("item2", weapon and item or nil)
+  row:SetAttribute("target-slot2", weapon and INVSLOT_OFFHAND or nil)
   row:EnableMouse(on and item and true or false)
 end
 
@@ -704,6 +731,7 @@ function CM:UpdateDisplay()
   liveCanvas = liveCanvas or { frame = display.body, rows = rows, newRow = createRow, seps = {}, titles = {} }
   local w, h, used = ns.Look.layout(liveCanvas, visible, entryInfo)
   for i = 1, #rows do setRowAction(rows[i], i <= used and clickable) end
+  self:PaintCooldowns() -- rows may show another item now
 
   if used == 0 then
     -- the list always stays (button bar = the way back); the hide button gets it out of the way
@@ -737,12 +765,16 @@ CM:SetScript("OnEvent", function(self, event, arg1)
     createDisplay()
     self:RegisterEvent("PLAYER_ENTERING_WORLD")
     self:RegisterEvent("BAG_UPDATE_DELAYED")
+    self:RegisterEvent("BAG_UPDATE_COOLDOWN")
+    self:RegisterEvent("SPELL_UPDATE_COOLDOWN")
     self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     self:RegisterEvent("PLAYER_REGEN_ENABLED")
     self:RegisterEvent("GROUP_ROSTER_UPDATE")
     if ns.InitOptions then pcall(ns.InitOptions) end
     if ns.UpdateMinimapButton then ns.UpdateMinimapButton() end
     self:Refresh()
+  elseif event == "BAG_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_COOLDOWN" then
+    self:PaintCooldowns()
   elseif event == "GROUP_ROSTER_UPDATE" then
     self:CheckGroup()
   elseif event == "PLAYER_ENTERING_WORLD" then
